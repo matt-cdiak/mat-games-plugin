@@ -1,0 +1,9 @@
+name: MatGamesPlugin
+version: 1.0.0
+main: com.matgames.plugin.MatGamesPlugin
+api-version: '26.3'
+
+commands:
+  matgames:
+    description: Comandos do Mat Games
+    usage: /matgames testspawn <entidade>
