@@ -1,6 +1,7 @@
 
 package com.matgames.plugin;
 
+import java.util.Arrays;
 import java.util.Locale;
 
 import org.bukkit.Bukkit;
@@ -33,14 +34,14 @@ public class TestSpawnCommand implements CommandExecutor {
             return true;
         }
 
-        if (args.length == 4 && args[0].equalsIgnoreCase("queue")) {
+        if (args.length >= 4 && args[0].equalsIgnoreCase("spawn")) {
             addToQueue(sender, args);
             return true;
         }
 
         sender.sendMessage("Comandos disponíveis:");
         sender.sendMessage("/matgames testspawn <entidade>");
-        sender.sendMessage("/matgames queue <entidade> <quantidade> <distancia>");
+        sender.sendMessage("/matgames spawn <entidade> <quantidade> <distancia> [origem]");
 
         return true;
     }
@@ -103,15 +104,19 @@ public class TestSpawnCommand implements CommandExecutor {
             return;
         }
 
+        String source = args.length > 4
+                ? String.join(" ", Arrays.copyOfRange(args, 4, args.length))
+                : "Comando: " + sender.getName();
+
         for (int i = 0; i < amount; i++) {
             plugin.getSpawnQueueManager().addRequest(
-                    new SpawnRequest(entityType, distance, "Comando: " + sender.getName())
+                    new SpawnRequest(entityType, distance, source)
             );
         }
 
         sender.sendMessage(
                 amount + " solicitações adicionadas à fila. Pendentes: "
-                + plugin.getSpawnQueueManager().getQueueSize()
+                        + plugin.getSpawnQueueManager().getQueueSize()
         );
     }
 
