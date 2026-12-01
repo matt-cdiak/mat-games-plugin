@@ -28,23 +28,28 @@ public class TestSpawnCommand implements CommandExecutor {
             String label,
             String[] args) {
 
-        if (args.length != 2 || !args[0].equalsIgnoreCase("testspawn")) {
-            sender.sendMessage("Use: /matgames testspawn <entidade>");
+        if (args.length == 2 && args[0].equalsIgnoreCase("testspawn")) {
+            testSpawn(sender, args[1]);
             return true;
         }
 
-        EntityType entityType;
-
-        try {
-            entityType = EntityType.valueOf(args[1].toUpperCase(Locale.ROOT));
-        } catch (IllegalArgumentException exception) {
-            sender.sendMessage("Entidade inválida: " + args[1]);
+        if (args.length == 4 && args[0].equalsIgnoreCase("queue")) {
+            addToQueue(sender, args);
             return true;
         }
 
-        if (entityType.getEntityClass() == null) {
-            sender.sendMessage("Essa entidade não pode ser criada.");
-            return true;
+        sender.sendMessage("Comandos disponíveis:");
+        sender.sendMessage("/matgames testspawn <entidade>");
+        sender.sendMessage("/matgames queue <entidade> <quantidade> <distancia>");
+
+        return true;
+    }
+
+    private void testSpawn(CommandSender sender, String entityName) {
+        EntityType entityType = parseEntityType(sender, entityName);
+
+        if (entityType == null) {
+            return;
         }
 
         String targetName = plugin.getConfig().getString("target-player");
@@ -52,23 +57,79 @@ public class TestSpawnCommand implements CommandExecutor {
 
         if (target == null) {
             sender.sendMessage("Jogador de referência não está online.");
-            return true;
+            return;
         }
 
         Location safeLocation = spawnFinder.findSafeLocation(
                 target.getLocation(),
-                entityType
+                entityType,
+                2.0
         );
 
         if (safeLocation == null) {
             sender.sendMessage("Nenhuma posição segura encontrada.");
-            return true;
+            return;
         }
 
         safeLocation.getWorld().spawnEntity(safeLocation, entityType);
-
         sender.sendMessage("Entidade criada: " + entityType.name());
+    }
 
-        return true;
+    private void addToQueue(CommandSender sender, String[] args) {
+        EntityType entityType = parseEntityType(sender, args[1]);
+
+        if (entityType == null) {
+            return;
+        }
+
+        int amount;
+        double distance;
+
+        try {
+            amount = Integer.parseInt(args[2]);
+            distance = Double.parseDouble(args[3]);
+        } catch (NumberFormatException exception) {
+            sender.sendMessage("Quantidade ou distância inválida.");
+            return;
+        }
+
+        if (amount < 1 || amount > 100) {
+            sender.sendMessage("A quantidade deve estar entre 1 e 100.");
+            return;
+        }
+
+        if (!Double.isFinite(distance) || distance < 1 || distance > 20) {
+            sender.sendMessage("A distância deve estar entre 1 e 20.");
+            return;
+        }
+
+        for (int i = 0; i < amount; i++) {
+            plugin.getSpawnQueueManager().addRequest(
+                    new SpawnRequest(entityType, distance, "Comando: " + sender.getName())
+            );
+        }
+
+        sender.sendMessage(
+                amount + " solicitações adicionadas à fila. Pendentes: "
+                + plugin.getSpawnQueueManager().getQueueSize()
+        );
+    }
+
+    private EntityType parseEntityType(CommandSender sender, String entityName) {
+        EntityType entityType;
+
+        try {
+            entityType = EntityType.valueOf(entityName.toUpperCase(Locale.ROOT));
+        } catch (IllegalArgumentException exception) {
+            sender.sendMessage("Entidade inválida: " + entityName);
+            return null;
+        }
+
+        if (entityType.getEntityClass() == null) {
+            sender.sendMessage("Essa entidade não pode ser criada.");
+            return null;
+        }
+
+        return entityType;
     }
 }

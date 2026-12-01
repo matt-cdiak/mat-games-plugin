@@ -6,4 +6,4 @@ api-version: '26.3'
 commands:
   matgames:
     description: Comandos do Mat Games
-    usage: /matgames testspawn <entidade>
+    usage: /matgames <testspawn|queue>

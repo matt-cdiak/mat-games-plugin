@@ -9,12 +9,15 @@ import org.bukkit.entity.EntityType;
 
 public class SafeSpawnFinder {
 
-    public Location findSafeLocation(Location origin, EntityType entityType) {
+    public Location findSafeLocation(
+            Location origin,
+            EntityType entityType,
+            double distance) {
         if (origin.getWorld() == null) {
             return null;
         }
 
-        Location[] candidates = getCandidateLocations(origin, 2.0);
+        Location[] candidates = getCandidateLocations(origin, distance);
         int originY = origin.getBlockY();
 
         for (Location candidate : candidates) {
