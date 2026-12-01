@@ -4,6 +4,8 @@ package com.matgames.plugin;
 import java.util.ArrayDeque;
 import java.util.Queue;
 
+import net.kyori.adventure.text.serializer.gson.GsonComponentSerializer;
+
 import org.bukkit.Bukkit;
 import org.bukkit.Location;
 import org.bukkit.entity.Entity;
@@ -29,8 +31,8 @@ public class SpawnQueueManager {
 
         plugin.getLogger().info(
                 "Spawn adicionado à fila: " + request.getEntityType()
-                + " | Origem: " + request.getSource()
-                + " | Pendentes: " + queue.size()
+                        + " | Origem: " + request.getSource()
+                        + " | Pendentes: " + queue.size()
         );
     }
 
@@ -85,15 +87,27 @@ public class SpawnQueueManager {
                     request.getEntityType()
             );
 
-            if (spawned != null) {
-                queue.remove();
-
-                plugin.getLogger().info(
-                        "Spawn concluído: " + request.getEntityType()
-                        + " | Origem: " + request.getSource()
-                        + " | Pendentes: " + queue.size()
-                );
+            if (spawned == null) {
+                return;
             }
+
+            String customName = request.getCustomName();
+
+            if (customName != null && !customName.isBlank()) {
+                spawned.customName(
+                        GsonComponentSerializer.gson().deserialize(customName)
+                );
+
+                spawned.setCustomNameVisible(true);
+            }
+
+            queue.remove();
+
+            plugin.getLogger().info(
+                    "Spawn concluído: " + request.getEntityType()
+                            + " | Origem: " + request.getSource()
+                            + " | Pendentes: " + queue.size()
+            );
 
         } catch (Exception exception) {
             plugin.getLogger().warning(

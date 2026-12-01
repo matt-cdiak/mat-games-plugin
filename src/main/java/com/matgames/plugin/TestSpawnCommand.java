@@ -1,7 +1,9 @@
 
 package com.matgames.plugin;
 
+import java.nio.charset.StandardCharsets;
 import java.util.Arrays;
+import java.util.Base64;
 import java.util.Locale;
 
 import org.bukkit.Bukkit;
@@ -104,13 +106,33 @@ public class TestSpawnCommand implements CommandExecutor {
             return;
         }
 
-        String source = args.length > 4
-                ? String.join(" ", Arrays.copyOfRange(args, 4, args.length))
-                : "Comando: " + sender.getName();
+        String source;
+        String customName = null;
+
+        if (args.length >= 5 && args[4].equalsIgnoreCase("--encoded")) {
+
+            if (args.length != 7) {
+                sender.sendMessage("Parâmetros codificados inválidos.");
+                return;
+            }
+
+            try {
+                source = decodeBase64(args[5]);
+                customName = decodeBase64(args[6]);
+            } catch (IllegalArgumentException exception) {
+                sender.sendMessage("Falha ao decodificar os dados do spawn.");
+                return;
+            }
+
+        } else {
+            source = args.length > 4
+                    ? String.join(" ", Arrays.copyOfRange(args, 4, args.length))
+                    : "Comando: " + sender.getName();
+        }
 
         for (int i = 0; i < amount; i++) {
             plugin.getSpawnQueueManager().addRequest(
-                    new SpawnRequest(entityType, distance, source)
+                    new SpawnRequest(entityType, distance, source, customName)
             );
         }
 
@@ -118,6 +140,12 @@ public class TestSpawnCommand implements CommandExecutor {
                 amount + " solicitações adicionadas à fila. Pendentes: "
                         + plugin.getSpawnQueueManager().getQueueSize()
         );
+    }
+
+    private String decodeBase64(String value) {
+        byte[] decoded = Base64.getUrlDecoder().decode(value);
+
+        return new String(decoded, StandardCharsets.UTF_8);
     }
 
     private EntityType parseEntityType(CommandSender sender, String entityName) {
